@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CoachPro — Gestion abonnements</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06091a;--surface:#0b1020;--surface2:#111827;--border:#1c2a42;
+  --text:#e8edf5;--muted:#4a5a72;--dim:#2a3a52;
+  --green:#22d07a;--green-bg:#051a0e;--green-dim:#0d3320;
+  --orange:#f59e0b;--orange-bg:#1a0f00;
+  --red:#ef4444;--blue:#3b82f6;--blue-dim:#0f2040;
+  --accent:#22d07a;--radius:12px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+
+/* LAYOUT */
+#app{display:flex;min-height:100vh}
+aside{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:22px 0;flex-shrink:0;position:sticky;top:0;height:100vh;overflow:hidden}
+main{flex:1;overflow:auto;background:var(--bg)}
+.page{padding:30px 36px;max-width:1080px}
+
+/* SIDEBAR */
+.logo{padding:0 18px 20px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.logo-icon{font-size:28px;display:block;margin-bottom:6px}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:#f0f4ff;letter-spacing:-.4px}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:2px}
+nav{display:flex;flex-direction:column;gap:3px;padding:0 10px}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:9px;border:none;background:transparent;color:var(--muted);font-size:13px;font-weight:500;text-align:left;transition:all .15s;width:100%}
+.nav-btn:hover{background:var(--surface2);color:#8aa4c8}
+.nav-btn.active{background:#14284a;color:#60a5fa}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.sidebar-foot{margin-top:auto;padding:16px 14px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.stat-chip{background:var(--surface2);border-radius:9px;padding:10px 12px}
+.stat-num{display:block;font-family:'Syne',sans-serif;font-weight:700;font-size:20px}
+.stat-label{font-size:11px;color:var(--muted)}
+
+/* PAGE HEADER */
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:26px}
+.page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:#f0f4ff;letter-spacing:-.5px}
+.page-sub{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.kpi{background:var(--surface);border-radius:var(--radius);padding:18px;border:1px solid var(--border)}
+.kpi-icon{font-size:22px;margin-bottom:8px}
+.kpi-val{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px}
+.kpi-label{font-size:11px;color:var(--muted);margin-top:3px}
+.kpi-sub{font-size:11px;color:var(--dim);margin-top:2px}
+
+/* SECTIONS */
+.section{background:var(--surface);border-radius:var(--radius);padding:20px;margin-bottom:20px;border:1px solid var(--border)}
+.section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;letter-spacing:.3px;margin-bottom:16px}
+
+/* CARDS GRID */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.client-card{border-radius:10px;padding:15px;display:flex;flex-direction:column;gap:10px;border:1px solid transparent}
+.card-top{display:flex;align-items:center;gap:11px}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:16px;flex-shrink:0}
+.card-name{font-weight:600;font-size:14px;color:#f0f4ff}
+.card-formule{font-size:11px;color:var(--muted)}
+.card-prix{margin-left:auto;font-family:'Syne',sans-serif;font-weight:800;font-size:18px}
+.card-date{font-size:12px;color:var(--muted)}
+.card-notes{font-size:11px;color:var(--dim);background:var(--surface2);border-radius:6px;padding:6px 9px}
+.card-btns{display:flex;gap:7px}
+.btn-report{flex:1;padding:8px 9px;border-radius:7px;border:1px solid #f59e0b55;background:transparent;color:var(--orange);font-size:11px;font-weight:600;transition:all .15s}
+.btn-report:hover{background:var(--orange-bg)}
+.btn-pay{flex:1;padding:8px 9px;border-radius:7px;border:none;background:linear-gradient(135deg,#22d07a,#16a34a);color:#fff;font-size:11px;font-weight:700;transition:opacity .15s}
+.btn-pay:hover{opacity:.88}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 13px;text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:10px 13px;border-bottom:1px solid var(--surface2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.td-name{font-weight:600;color:#f0f4ff}
+.td-muted{color:var(--muted)}
+.td-green{color:var(--green);font-weight:700}
+.td-orange{color:var(--orange);font-weight:700}
+
+/* BUTTONS */
+.btn-primary{padding:9px 18px;border-radius:8px;border:none;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-weight:700;font-size:13px;transition:opacity .15s}
+.btn-primary:hover{opacity:.88}
+.btn-sec{padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-weight:600;font-size:13px}
+.btn-sec:hover{border-color:#3a4a62;color:#8aa4c8}
+.btn-sm{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px}
+.btn-sm:hover{color:#8aa4c8}
+.btn-danger{padding:9px 16px;border-radius:8px;border:1px solid #ef444444;background:transparent;color:var(--red);font-weight:600;font-size:13px}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-box{background:#0e1828;border-radius:16px;padding:28px;max-width:440px;width:100%;border:1px solid var(--border);position:relative;max-height:90vh;overflow-y:auto}
+.modal-close{position:absolute;top:14px;right:14px;background:transparent;border:none;color:var(--muted);font-size:18px;line-height:1}
+.modal-icon{font-size:32px;text-align:center;margin-bottom:8px}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;color:#f0f4ff;text-align:center;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:18px}
+.date-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:18px}
+.date-box{background:var(--surface2);border-radius:9px;padding:10px 18px;text-align:center}
+.date-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.date-val{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;margin-top:3px}
+.arrow{font-size:20px;color:var(--dim)}
+.amount-badge{background:var(--green-bg);border:1px solid #22d07a44;border-radius:10px;padding:14px;text-align:center;font-family:'Syne',sans-serif;font-size:34px;font-weight:800;color:var(--green);margin-bottom:14px}
+.modal-btns{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+
+/* FORM */
+label{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);outline:none;transition:border .15s;margin-bottom:12px}
+input:focus,select:focus,textarea:focus{border-color:#3b82f6}
+textarea{resize:vertical}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:9px;color:#fff;font-weight:700;font-size:13px;z-index:999;box-shadow:0 4px 18px #0006;transition:opacity .3s;pointer-events:none}
+
+/* EMPTY */
+.empty{color:var(--dim);text-align:center;padding:22px 0;font-size:13px}
+
+/* BADGE */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-actif{background:#0d3320;color:var(--green)}
+.badge-pause{background:#1a1200;color:var(--orange)}
+.badge-inactif{background:#1a0a0a;color:var(--red)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="logo">
+      <span class="logo-icon">💪</span>
+      <div class="logo-name">CoachPro</div>
+      <div class="logo-sub">Gestion abonnements</div>
+      <div id="sync-status" style="font-size:10px;margin-top:4px;color:#f59e0b">🔄 Connexion…</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showTab('dashboard')" id="nav-dashboard"><span class="nav-icon">⚡</span>Tableau de bord</button>
+      <button class="nav-btn" onclick="showTab('clients')" id="nav-clients"><span class="nav-icon">👥</span>Clients</button>
+      <button class="nav-btn" onclick="showTab('histo')" id="nav-histo"><span class="nav-icon">🔄</span>Historique</button>
+      <button class="nav-btn" onclick="showTab('paies')" id="nav-paies"><span class="nav-icon">💰</span>Paiements</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="stat-chip">
+        <span class="stat-num" id="stat-actifs" style="color:var(--blue)">—</span>
+        <span class="stat-label">Clients actifs</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-num" id="stat-mois" style="color:var(--green)">—</span>
+        <span class="stat-label">Encaissé ce mois</span>
+      </div>
+    </div>
+  </aside>
+  <main>
+    <div id="content" class="page"></div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="modal-report" style="display:none" onclick="if(event.target===this)closeModal('report')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('report')">✕</button>
+    <div class="modal-icon">🧮</div>
+    <div class="modal-title">Ajuster le prélèvement</div>
+    <div class="modal-sub" id="mr-sub"></div>
+
+    <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="color:var(--muted);font-size:12px">Prix mensuel</span>
+        <span style="font-weight:700" id="mr-prix-base"></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="color:var(--muted);font-size:12px">Séances / semaine</span>
+        <span style="font-weight:700" id="mr-seances-sem"></span>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <span style="color:var(--muted);font-size:12px">Prix par séance</span>
+        <span style="font-weight:700;color:var(--blue)" id="mr-prix-seance"></span>
+      </div>
+    </div>
+
+    <label>Nombre de séances à déduire</label>
+    <div style="display:flex;gap:8px;margin-bottom:16px" id="mr-deduc-btns"></div>
+
+    <div style="background:var(--green-bg);border:1px solid #22d07a44;border-radius:10px;padding:14px;margin-bottom:16px;text-align:center">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Montant du prochain prélèvement</div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--green)" id="mr-montant-final"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px" id="mr-detail"></div>
+    </div>
+
+    <label>Note (raison de l'ajustement)</label>
+    <textarea id="mr-comment" rows="3" placeholder="Ex : absent le 3 juin, séance annulée le 10…" style="margin-bottom:14px"></textarea>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="closeModal('report')">Annuler</button>
+      <button class="btn-primary" onclick="confirmAdjust()">Confirmer l'ajustement</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-pay" style="display:none" onclick="if(event.target===this)closeModal('pay')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('pay')">✕</button>
+    <div class="modal-icon">💰</div>
+    <div class="modal-title">Encaisser le paiement</div>
+    <div class="modal-sub" id="mp-sub"></div>
+    <div class="amount-badge" id="mp-amount"></div>
+    <label>Note (optionnel)</label>
+    <textarea id="mp-note" rows="2" placeholder="Note…" style="margin-bottom:14px"></textarea>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="closeModal('pay')">Annuler</button>
+      <button class="btn-primary" style="background:linear-gradient(135deg,#22d07a,#16a34a)" onclick="confirmPay()">✓ Paiement encaissé</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-client" style="display:none" onclick="if(event.target===this)closeModal('client')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('client')">✕</button>
+    <div class="modal-title" id="mc-title">Nouveau client</div>
+    <div style="margin-top:18px">
+      <label>Prénom *</label><input id="mc-prenom" type="text"/>
+      <label>Formule</label><input id="mc-formule" type="text" placeholder="Ex : 1 séance / semaine"/>
+      <label>Prix mensuel (€)</label><input id="mc-prix" type="number"/>
+      <label>Date de début</label><input id="mc-debut" type="date"/>
+      <label>Jour de prélèvement (1-31)</label><input id="mc-jour" type="number" min="1" max="31"/>
+      <label>Prochain prélèvement (si différent du calcul auto)</label><input id="mc-prochain" type="date"/>
+      <label>Statut</label>
+      <select id="mc-statut"><option>Actif</option><option>Pause</option><option>Inactif</option></select>
+      <label>Notes</label><textarea id="mc-notes" rows="2"></textarea>
+    </div>
+    <div class="modal-btns" id="mc-btns"></div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="modal-paie" style="display:none" onclick="if(event.target===this)closeModal('paie')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('paie')">✕</button>
+    <div class="modal-title" id="mpaie-title">Ajouter un paiement</div>
+    <div style="margin-top:18px">
+      <label>Client *</label>
+      <select id="mpaie-client" style="margin-bottom:12px"><option value="">-- Choisir --</option></select>
+      <label>Montant (€) *</label><input id="mpaie-montant" type="number"/>
+      <label>Date du paiement *</label><input id="mpaie-date" type="date"/>
+      <label>Note (optionnel)</label><textarea id="mpaie-note" rows="2"></textarea>
+    </div>
+    <div class="modal-btns" id="mpaie-btns"></div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="modal-annul" style="display:none" onclick="if(event.target===this)closeModal('annul')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('annul')">✕</button>
+    <div class="modal-icon">❌</div>
+    <div class="modal-title">Annulation &lt; 24h</div>
+    <div class="modal-sub" id="ma-sub"></div>
+    <div style="background:#1a0505;border:1px solid #ef444433;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#ef9999">
+      ⚠️ Séance non remboursée — cette annulation est enregistrée à titre informatif uniquement.
+    </div>
+    <label>Date de la séance annulée</label>
+    <input id="ma-date" type="date" style="margin-bottom:12px"/>
+    <label>Raison de l'annulation</label>
+    <textarea id="ma-raison" rows="3" placeholder="Ex : problème de santé, imprévu personnel…" style="margin-bottom:14px"></textarea>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="closeModal('annul')">Annuler</button>
+      <button class="btn-primary" style="background:linear-gradient(135deg,#ef4444,#b91c1c)" onclick="confirmAnnul()">Enregistrer l'annulation</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" style="display:none"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const DEFAULTS = [
+  {id:1, prenom:"Nadia",    formule:"1 séance / semaine",         prix:220, debut:"2025-09-04", jourPrel:4,  statut:"Actif",   notes:""},
+  {id:2, prenom:"Gary",     formule:"1 séance / semaine",         prix:220, debut:"2025-11-03", jourPrel:2,  statut:"Actif",   notes:""},
+  {id:3, prenom:"Chloé",    formule:"1 séance / semaine",         prix:220, debut:"2025-10-16", jourPrel:null,statut:"Inactif",notes:""},
+  {id:4, prenom:"Joshua",   formule:"1 séance / semaine",         prix:240, debut:"2026-03-04", jourPrel:11, statut:"Actif",   notes:""},
+  {id:5, prenom:"Carla",    formule:"1 séance / semaine",         prix:220, debut:"2026-01-30", jourPrel:null,statut:"Inactif",notes:""},
+  {id:6, prenom:"Ana",      formule:"1 séance / semaine + Diet",  prix:300, debut:"2026-01-30", jourPrel:6,  statut:"Actif",   notes:""},
+  {id:7, prenom:"Ambrine",  formule:"1 séance / semaine",         prix:220, debut:"2026-03-26", jourPrel:null,statut:"Inactif",notes:""},
+  {id:8, prenom:"Charles",  formule:"2 séances / semaine",        prix:440, debut:"2026-03-10", jourPrel:16, statut:"Actif",   notes:"Offrir 1 séance pour parrainage Danielle"},
+  {id:9, prenom:"Lidia",    formule:"1 séance / semaine",         prix:240, debut:"2026-03-11", jourPrel:11, statut:"Actif",   notes:""},
+  {id:10,prenom:"Maxence",  formule:"1 séance / semaine + Diet",  prix:350, debut:"2026-03-24", jourPrel:24, statut:"Pause",   notes:"Jamais eu de paiement — 2 séances + diet avant accident moto"},
+  {id:11,prenom:"Fatima",   formule:"2 séances / semaine + Diet", prix:240, debut:"2026-04-01", jourPrel:1,  statut:"Actif",   notes:""},
+  {id:12,prenom:"Regane",   formule:"2 séances / semaine + Diet", prix:540, debut:"2026-04-07", jourPrel:7,  statut:"Actif",   notes:""},
+  {id:13,prenom:"Adam",     formule:"Suivi nutrition",            prix:150, debut:"2026-04-03", jourPrel:3,  statut:"Pause",   notes:""},
+  {id:14,prenom:"Zahall",   formule:"1 séance / semaine",         prix:240, debut:"2026-04-10", jourPrel:10, statut:"Actif",   notes:"Proposer 2 séances/sem pour rattraper la semaine du 20 au 16 avril"},
+  {id:15,prenom:"Danielle", formule:"1 séance / semaine",         prix:240, debut:"2026-04-17", jourPrel:17, statut:"Actif",   notes:"Proposer 2 séances/sem (3 séances à rattraper)"},
+  {id:16,prenom:"Henrique", formule:"2 séances / semaine",        prix:440, debut:"2026-04-20", jourPrel:20, statut:"Actif",   notes:""},
+  {id:17,prenom:"Yannick",  formule:"1 séance / semaine + Diet",  prix:350, debut:"2026-04-29", jourPrel:29, statut:"Actif",   notes:""},
+];
+
+// ── FIREBASE ──────────────────────────────────────────────────────────
+// Sauvegarde locale pendant chargement Firebase
+function loadLocal(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}}
+function saveLocal(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+let clients  = loadLocal("cp_clients", DEFAULTS);
+let histo    = loadLocal("cp_histo",   []);
+let paies    = loadLocal("cp_paies",   []);
+let curTab   = "dashboard";
+let pendingId= null;
+let fbReady  = false;
+let db       = null;
+
+// save() définie dans initFirebase ci-dessous
+
+// Indicateur de sync
+function setSyncStatus(status){
+  const el = document.getElementById("sync-status");
+  if(!el) return;
+  if(status === "ok")    { el.textContent="☁️ Synchronisé"; el.style.color="#22d07a"; }
+  if(status === "sync")  { el.textContent="🔄 Synchronisation…"; el.style.color="#f59e0b"; }
+  if(status === "error") { el.textContent="⚠️ Hors ligne"; el.style.color="#ef4444"; }
+}
+
+// Initialisation Firebase — compatible Safari/iOS
+function initFirebase(){
+  setSyncStatus("sync");
+
+  // Chargement SDK via balises script (compatible tous navigateurs)
+  function loadScript(src, cb){
+    const s = document.createElement("script");
+    s.src = src; s.onload = cb;
+    s.onerror = () => { setSyncStatus("error"); fixStaleDates(); render(); };
+    document.head.appendChild(s);
+  }
+
+  loadScript("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js", () => {
+    loadScript("https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js", () => {
+      try {
+        const app = firebase.initializeApp({
+          apiKey:            "AIzaSyAjDAxxyR-psrFlk8VfQkeNBoQ3Np0vfx4",
+          authDomain:        "coachpro-86f18.firebaseapp.com",
+          projectId:         "coachpro-86f18",
+          storageBucket:     "coachpro-86f18.firebasestorage.app",
+          messagingSenderId: "463855030539",
+          appId:             "1:463855030539:web:a8625d22d0e02822e5520e"
+        });
+
+        db = firebase.firestore();
+        fbReady = true;
+
+        // Charger les données initiales depuis Firestore
+        const keys = ["cp_clients","cp_histo","cp_paies"];
+        let loaded = 0;
+        keys.forEach(k => {
+          db.collection("coachpro").doc(k).get().then(snap => {
+            if(snap.exists){
+              const parsed = JSON.parse(snap.data().data);
+              if(k==="cp_clients") clients = parsed;
+              if(k==="cp_histo")   histo   = parsed;
+              if(k==="cp_paies")   paies   = parsed;
+              saveLocal(k, parsed);
+            } else {
+              // Première utilisation : envoyer données locales
+              const localData = k==="cp_clients"?clients:k==="cp_histo"?histo:paies;
+              db.collection("coachpro").doc(k).set({ data: JSON.stringify(localData) });
+            }
+            loaded++;
+            if(loaded === keys.length){
+              fixStaleDates();
+              render();
+              setSyncStatus("ok");
+              startListeners();
+            }
+          }).catch(e => {
+            console.error("Firebase get error:", e);
+            setSyncStatus("error");
+            fixStaleDates();
+            render();
+          });
+        });
+
+      } catch(e) {
+        console.error("Firebase init error:", e);
+        setSyncStatus("error");
+        fixStaleDates();
+        render();
+      }
+    });
+  });
+}
+
+function startListeners(){
+  // Écoute en temps réel — sync automatique entre appareils
+  db.collection("coachpro").doc("cp_clients").onSnapshot(snap => {
+    if(!snap.exists) return;
+    const fresh = JSON.parse(snap.data().data);
+    if(JSON.stringify(fresh) !== JSON.stringify(clients)){
+      clients = fresh; saveLocal("cp_clients", clients);
+      fixStaleDates(); render();
+    }
+  });
+  db.collection("coachpro").doc("cp_histo").onSnapshot(snap => {
+    if(!snap.exists) return;
+    const fresh = JSON.parse(snap.data().data);
+    if(JSON.stringify(fresh) !== JSON.stringify(histo)){
+      histo = fresh; saveLocal("cp_histo", histo); render();
+    }
+  });
+  db.collection("coachpro").doc("cp_paies").onSnapshot(snap => {
+    if(!snap.exists) return;
+    const fresh = JSON.parse(snap.data().data);
+    if(JSON.stringify(fresh) !== JSON.stringify(paies)){
+      paies = fresh; saveLocal("cp_paies", paies); render();
+    }
+  });
+}
+
+// save() : met à jour localStorage ET Firestore
+function save(k, v){
+  saveLocal(k, v);
+  if(fbReady && db){
+    db.collection("coachpro").doc(k).set({ data: JSON.stringify(v) })
+      .catch(e => { console.warn("Firebase save error:", e); setSyncStatus("error"); });
+  }
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────
+function fmt(ds){if(!ds)return"—";const[y,m,d]=ds.split("-");return`${d}/${m}/${y}`;}
+function toISO(d){return d.toISOString().split("T")[0];}
+function addDays(ds,n){const d=new Date(ds);d.setDate(d.getDate()+n);return toISO(d);}
+
+function nextOcc(jour,from){
+  if(!jour)return null;
+  const base=from?new Date(from):new Date();
+  base.setHours(0,0,0,0);
+  const y=base.getFullYear(),m=base.getMonth();
+  let c=new Date(y,m,jour);
+  if(c<=base)c=new Date(y,m+1,jour);
+  return toISO(c);
+}
+
+function fixStaleDates(){
+  let changed=false;
+  clients=clients.map(c=>{
+    if(c.statut!=="Actif"||!c.jourPrel)return c;
+    const p=c.prochaineDate;
+    if(p&&isPast(p)){const fixed=nextOcc(c.jourPrel,null);changed=true;return{...c,prochaineDate:fixed};}
+    return c;
+  });
+  if(changed)save("cp_clients",clients);
+}
+
+function getP(c){return c.prochaineDate||nextOcc(c.jourPrel,null);}
+
+function getWeek(){
+  const now=new Date();
+  const day=now.getDay(),diff=day===0?-6:1-day;
+  const mon=new Date(now);mon.setDate(now.getDate()+diff);mon.setHours(0,0,0,0);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);sun.setHours(23,59,59,999);
+  return{mon,sun};
+}
+function isWeek(ds){if(!ds)return false;const{mon,sun}=getWeek();const d=new Date(ds);return d>=mon&&d<=sun;}
+function isPast(ds){if(!ds)return false;return new Date(ds)<getWeek().mon;}
+
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+// ── RENDER ────────────────────────────────────────────────────────────
+function render(){
+  const actifs=clients.filter(c=>c.statut==="Actif");
+  const semaine=actifs.filter(c=>isWeek(getP(c)));
+  const retard=actifs.filter(c=>isPast(getP(c)));
+  const futur=actifs.filter(c=>!isWeek(getP(c))&&!isPast(getP(c)));
+  const {mon,sun}=getWeek();
+
+  const totalSem=semaine.reduce((s,c)=>s+c.prix,0);
+  const now=new Date();
+  const totalMois=paies.filter(p=>{const d=new Date(p.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).reduce((s,p)=>s+p.montant,0);
+  const totalTotal=paies.reduce((s,p)=>s+p.montant,0);
+
+  document.getElementById("stat-actifs").textContent=actifs.length;
+  document.getElementById("stat-mois").textContent=totalMois+" €";
+
+  let html="";
+
+  if(curTab==="dashboard"){
+    html+=`<div class="page-header"><div><div class="page-title">Tableau de bord</div>
+      <div class="page-sub">Semaine du ${fmt(toISO(mon))} au ${fmt(toISO(sun))}</div></div></div>`;
+
+    html+=`<div class="kpi-grid">
+      <div class="kpi" style="border-top:3px solid var(--green)"><div class="kpi-icon">💳</div>
+        <div class="kpi-val" style="color:var(--green)">${totalSem} €</div>
+        <div class="kpi-label">À encaisser cette semaine</div><div class="kpi-sub">${semaine.length} client(s)</div></div>
+      <div class="kpi" style="border-top:3px solid var(--orange)"><div class="kpi-icon">⚠️</div>
+        <div class="kpi-val" style="color:var(--orange)">${retard.length}</div>
+        <div class="kpi-label">En retard</div><div class="kpi-sub">paiement(s)</div></div>
+      <div class="kpi" style="border-top:3px solid var(--blue)"><div class="kpi-icon">📅</div>
+        <div class="kpi-val" style="color:var(--blue)">${actifs.length}</div>
+        <div class="kpi-label">Clients actifs</div><div class="kpi-sub">abonnements</div></div>
+      <div class="kpi" style="border-top:3px solid #a78bfa"><div class="kpi-icon">💰</div>
+        <div class="kpi-val" style="color:#a78bfa">${totalMois} €</div>
+        <div class="kpi-label">Encaissé ce mois</div><div class="kpi-sub">${now.toLocaleDateString("fr-FR",{month:"long"})}</div></div>
+    </div>`;
+
+    if(retard.length){
+      html+=`<div class="section" style="border-left:3px solid var(--orange)">
+        <div class="section-title" style="color:var(--orange)">🟠 Paiements en retard (${retard.length})</div>
+        <div class="card-grid">${retard.map(c=>cardHtml(c,"retard")).join("")}</div></div>`;
+    }
+
+    html+=`<div class="section" style="border-left:3px solid var(--green)">
+      <div class="section-title" style="color:var(--green)">🟢 Cette semaine (${semaine.length})</div>`;
+    if(!semaine.length) html+=`<div class="empty">Aucun prélèvement prévu cette semaine</div>`;
+    else html+=`<div class="card-grid">${semaine.map(c=>cardHtml(c,"semaine")).join("")}</div>`;
+    html+=`</div>`;
+
+    html+=`<div class="section" style="border-left:3px solid var(--blue)">
+      <div class="section-title" style="color:var(--blue)">📅 Prochains prélèvements</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Formule</th><th>Montant</th><th>Date</th><th></th></tr></thead><tbody>`;
+    futur.sort((a,b)=>(getP(a)||"").localeCompare(getP(b)||"")).forEach(c=>{
+      html+=`<tr><td class="td-name">${esc(c.prenom)}</td><td class="td-muted" style="font-size:12px">${esc(c.formule)}</td>
+        <td class="td-green">${c.prix} €</td><td>${fmt(getP(c))}</td>
+        <td><button class="btn-sm" onclick="openReport(${c.id})">Reporter</button></td></tr>`;
+    });
+    html+=`</tbody></table></div></div>`;
+  }
+
+  else if(curTab==="clients"){
+    html+=`<div class="page-header"><div><div class="page-title">Clients</div>
+      <div class="page-sub">${clients.length} clients au total</div></div>
+      <button class="btn-primary" onclick="openAddClient()">+ Nouveau client</button></div>`;
+
+    ["Actif","Pause","Inactif"].forEach(st=>{
+      const g=clients.filter(c=>c.statut===st);
+      if(!g.length)return;
+      const col=st==="Actif"?"var(--green)":st==="Pause"?"var(--orange)":"var(--red)";
+      const colHex=st==="Actif"?"#22d07a":st==="Pause"?"#f59e0b":"#ef4444";
+      const icon=st==="Actif"?"✅":st==="Pause"?"⏸️":"⛔";
+      html+=`<div class="section" style="border-left:3px solid ${col}">
+        <div class="section-title" style="color:${col}">${icon} ${st} (${g.length})</div>
+        <div class="card-grid">`;
+      g.forEach(cl=>{
+        const prochain=cl.jourPrel?fmt(getP(cl)):"—";
+        const montantAff=cl.montantAjuste!=null?cl.montantAjuste:cl.prix;
+        const isAdjuste=cl.montantAjuste!=null;
+        const bgStyle=st==="Actif"?"background:#001508":st==="Pause"?"background:#180f00":"background:#1a0505";
+        html+=`<div class="client-card" style="${bgStyle};border:1px solid ${colHex}22">
+          <div class="card-top">
+            <div class="avatar" style="background:${colHex}22;color:${colHex}">${esc(cl.prenom[0])}</div>
+            <div style="flex:1">
+              <div class="card-name">${esc(cl.prenom)}</div>
+              <div class="card-formule">${esc(cl.formule)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:${colHex}">${montantAff} €</div>
+              ${isAdjuste?`<div style="font-size:10px;color:var(--muted);text-decoration:line-through">${cl.prix} €</div>`:""}
+            </div>
+          </div>
+          ${cl.notes?`<div class="card-notes">💬 ${esc(cl.notes)}</div>`:""}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px">
+            <div style="background:var(--surface2);border-radius:6px;padding:6px 8px">
+              <div style="color:var(--muted)">Prochain prél.</div>
+              <div style="font-weight:600;margin-top:2px">${prochain}</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:6px;padding:6px 8px">
+              <div style="color:var(--muted)">Dernière MAJ</div>
+              <div style="font-weight:600;margin-top:2px">${cl.derniereMaj?fmt(cl.derniereMaj):"—"}</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:6px;padding:6px 8px">
+              <div style="color:var(--muted)">Démarrage</div>
+              <div style="font-weight:600;margin-top:2px">${fmt(cl.debut)}</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:6px;padding:6px 8px">
+              <div style="color:var(--muted)">Prix normal</div>
+              <div style="font-weight:600;margin-top:2px">${cl.prix} €</div>
+            </div>
+          </div>
+          <div class="card-btns">
+            ${st==="Actif"?`<button class="btn-report" onclick="openReport(${cl.id})">🧮 Ajuster</button>
+            <button class="btn-pay" onclick="openPay(${cl.id})">✓ Encaissé</button>`:""}
+            <button class="btn-sm" onclick="openEditClient(${cl.id})" style="flex:${st==="Actif"?"0 0 auto":"1"}">✏️ Modifier</button>
+          </div>
+          ${st==="Actif"?`<button onclick="openAnnul(${cl.id})" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #ef444433;background:transparent;color:#ef9999;font-size:11px;font-weight:600;cursor:pointer">❌ Annulation &lt; 24h (non remboursée)</button>`:""}
+        </div>`;
+      });
+      html+=`</div></div>`;
+    });
+  }
+
+  else if(curTab==="histo"){
+    html+=`<div class="page-header"><div><div class="page-title">Historique</div>
+      <div class="page-sub">${histo.length} report(s) enregistré(s)</div></div></div>`;
+    if(!histo.length){
+      html+=`<div class="empty" style="padding:40px 0">Aucun report pour l'instant.<br>Utilisez le bouton « 🔄 Reporter d'1 semaine » sur le tableau de bord.</div>`;
+    } else {
+      html+=`<div class="section"><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Détail</th><th>Séances / Statut</th><th>Montant ajusté</th><th>Note</th></tr></thead><tbody>`;
+      histo.forEach(h=>{
+        const isAdj=h.type==="ajustement";
+        const isAnnul=h.type==="annulation";
+        const typeBadge=isAnnul
+          ?'<span style="background:#1a0505;color:#ef9999;border:1px solid #ef444433;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700">❌ Annulation</span>'
+          :'<span style="background:#001a10;color:var(--green);border:1px solid #22d07a33;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700">🧮 Ajustement</span>';
+        html+=`<tr>
+          <td class="td-muted">${fmt(h.date)}</td>
+          <td class="td-name">${esc(h.prenom)}</td>
+          <td>${typeBadge}</td>
+          <td class="td-muted">${isAnnul?('Séance du '+fmt(h.dateSeance)):(isAdj?h.montantOriginal+' €':'—')}</td>
+          <td style="color:var(--orange)">${isAnnul?'Non remboursée':(isAdj?(h.seancesSupprimees>0?'−'+h.seancesSupprimees+' séance(s)':'Aucune'):'—')}</td>
+          <td style="color:var(--green);font-weight:700">${isAdj?h.montantAjuste+' €':'—'}</td>
+          <td class="td-muted">${esc(h.commentaire)}</td></tr>`;
+      });
+      html+=`</tbody></table></div></div>`;
+    }
+  }
+
+  else if(curTab==="paies"){
+    const nbMois=paies.filter(p=>{const d=new Date(p.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).length;
+    html+=`<div class="page-header"><div><div class="page-title">Suivi des paiements</div>
+      <div class="page-sub">${paies.length} paiement(s) enregistré(s)</div></div>
+      <button class="btn-primary" onclick="openAddPaie()">+ Ajouter un paiement</button></div>`;
+    html+=`<div class="kpi-grid">
+      <div class="kpi" style="border-top:3px solid var(--green)"><div class="kpi-icon">📥</div>
+        <div class="kpi-val" style="color:var(--green)">${totalMois} €</div>
+        <div class="kpi-label">Ce mois</div><div class="kpi-sub">${nbMois} paiement(s)</div></div>
+      <div class="kpi" style="border-top:3px solid var(--blue)"><div class="kpi-icon">📊</div>
+        <div class="kpi-val" style="color:var(--blue)">${totalTotal} €</div>
+        <div class="kpi-label">Total encaissé</div><div class="kpi-sub">depuis le début</div></div>
+    </div>`;
+    if(!paies.length){
+      html+=`<div class="empty" style="padding:40px 0">Aucun paiement enregistré.<br>Cliquez sur « ✓ Encaissé » sur le tableau de bord ou « + Ajouter ».</div>`;
+    } else {
+      html+=`<div class="section"><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Client</th><th>Formule</th><th>Montant</th><th>Note</th><th></th></tr></thead><tbody>`;
+      paies.forEach(p=>{
+        html+=`<tr><td class="td-muted">${fmt(p.date)}</td><td class="td-name">${esc(p.prenom)}</td>
+          <td class="td-muted" style="font-size:12px">${esc(p.formule)}</td>
+          <td class="td-green">${p.montant} €</td><td class="td-muted">${esc(p.note)||"—"}</td>
+          <td style="white-space:nowrap">
+            <button class="btn-sm" onclick="openEditPaie(${p.id})" style="margin-right:5px">✏️</button>
+            <button class="btn-sm" onclick="deletePaie(${p.id})" style="color:var(--red);border-color:#ef444433">🗑</button>
+          </td></tr>`;
+      });
+      html+=`</tbody></table></div></div>`;
+    }
+  }
+
+  document.getElementById("content").innerHTML=html;
+}
+
+function cardHtml(c,urgency){
+  const col=urgency==="retard"?"var(--orange)":"var(--green)";
+  const bg=urgency==="retard"?"background:#180f00":"background:#001508";
+  const p=getP(c);
+  return `<div class="client-card" style="${bg};border-color:${col}22">
+    <div class="card-top">
+      <div class="avatar" style="background:${col}22;color:${col}">${esc(c.prenom[0])}</div>
+      <div style="flex:1"><div class="card-name">${esc(c.prenom)}</div><div class="card-formule">${esc(c.formule)}</div></div>
+      <div class="card-prix" style="color:${col}">${c.prix} €</div>
+    </div>
+    <div class="card-date">${urgency==="retard"?"⚠️ Retard — ":"📅 "}Prévu le ${fmt(p)}</div>
+    ${c.notes?`<div class="card-notes">💬 ${esc(c.notes)}</div>`:""}
+    <div class="card-btns">
+      <div style="color:var(--orange);font-size:12px;display:${c.montantAjuste!=null?'':'none'}">💰 Ajusté : <strong>${c.montantAjuste!=null?c.montantAjuste+' €':''}</strong> (normal : ${c.prix} €)</div>
+      <button class="btn-report" onclick="openReport(${c.id})">🧮 Ajuster le prélèvement</button>
+      <button class="btn-pay" onclick="openPay(${c.id})">✓ Encaissé</button>
+      <button onclick="openAnnul(${c.id})" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #ef444433;background:transparent;color:#ef9999;font-size:11px;font-weight:600;cursor:pointer;margin-top:-3px">❌ Annulation &lt; 24h</button>
+    </div>
+  </div>`;
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────
+function showTab(t){
+  curTab=t;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("nav-"+t).classList.add("active");
+  render();
+}
+
+// ── MODAL AJUSTEMENT ─────────────────────────────────────────────────
+let adjustSeances = 0;
+
+function seancesParSemaine(formule){
+  if(!formule)return 1;
+  const f=formule.toLowerCase();
+  if(f.includes("3 séance")||f.includes("3 seance"))return 3;
+  if(f.includes("2 séance")||f.includes("2 seance"))return 2;
+  return 1;
+}
+
+function prixParSeance(prix, sps){
+  return prix / 4.33 / sps;
+}
+
+function updateAdjustUI(){
+  const c=clients.find(x=>x.id===pendingId); if(!c)return;
+  const sps=seancesParSemaine(c.formule);
+  const pps=prixParSeance(c.prix, sps);
+  const deduction=adjustSeances*pps;
+  const final=Math.max(0, c.prix - deduction);
+
+  // Update buttons style
+  document.querySelectorAll(".deduc-btn").forEach(b=>{
+    const n=parseInt(b.dataset.n);
+    b.style.background = n===adjustSeances ? "var(--blue)" : "var(--surface2)";
+    b.style.color = n===adjustSeances ? "#fff" : "var(--muted)";
+    b.style.borderColor = n===adjustSeances ? "var(--blue)" : "var(--border)";
+  });
+
+  document.getElementById("mr-montant-final").textContent=Math.round(final)+" €";
+  if(adjustSeances===0){
+    document.getElementById("mr-detail").textContent="Aucune déduction — montant normal";
+  } else {
+    document.getElementById("mr-detail").textContent=
+      `${adjustSeances} séance(s) × ${Math.round(pps)} € = −${Math.round(deduction)} €`;
+  }
+}
+
+function openReport(id){
+  const c=clients.find(x=>x.id===id); if(!c)return;
+  pendingId=id; adjustSeances=0;
+  const sps=seancesParSemaine(c.formule);
+  const pps=prixParSeance(c.prix, sps);
+
+  document.getElementById("mr-sub").innerHTML=`<strong>${esc(c.prenom)}</strong> — ${esc(c.formule)}`;
+  document.getElementById("mr-prix-base").textContent=c.prix+" €";
+  document.getElementById("mr-seances-sem").textContent=sps+" séance(s)/sem";
+  document.getElementById("mr-prix-seance").textContent=Math.round(pps)+" €/séance";
+  document.getElementById("mr-comment").value="";
+
+  // Build deduction buttons (0 to max sps*4 séances soit 1 mois)
+  const max=sps*4;
+  let btnsHtml="";
+  for(let i=0;i<=max;i++){
+    btnsHtml+=`<button class="btn-sm deduc-btn" data-n="${i}" onclick="adjustSeances=${i};updateAdjustUI()"
+      style="flex:1;padding:10px 0;border-radius:8px;font-weight:700;font-size:13px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;transition:all .15s">
+      ${i===0?"Aucune":i+" séance"+(i>1?"s":"")}
+    </button>`;
+  }
+  document.getElementById("mr-deduc-btns").innerHTML=btnsHtml;
+
+  updateAdjustUI();
+  document.getElementById("modal-report").style.display="flex";
+}
+
+function confirmAdjust(){
+  const c=clients.find(x=>x.id===pendingId); if(!c)return;
+  const sps=seancesParSemaine(c.formule);
+  const pps=prixParSeance(c.prix, sps);
+  const deduction=adjustSeances*pps;
+  const montantAjuste=Math.max(0, c.prix-deduction);
+  const comment=document.getElementById("mr-comment").value.trim();
+  const today=toISO(new Date());
+
+  // Update client: store adjusted amount + last modified date
+  clients=clients.map(x=>x.id===pendingId?{...x,
+    montantAjuste: adjustSeances>0 ? Math.round(montantAjuste) : null,
+    derniereMaj: today
+  }:x);
+
+  // Add to history
+  const entry={
+    id:Date.now(), date:today, clientId:pendingId, prenom:c.prenom,
+    type:"ajustement",
+    montantOriginal:c.prix,
+    seancesSupprimees:adjustSeances,
+    montantAjuste:Math.round(montantAjuste),
+    commentaire:comment||"Ajustement du prélèvement",
+  };
+  histo=[entry,...histo];
+  save("cp_clients",clients); save("cp_histo",histo);
+  closeModal("report");
+  if(adjustSeances>0)
+    toast(`Prélèvement ajusté : ${Math.round(montantAjuste)} € pour ${c.prenom} ✓`);
+  else
+    toast(`Aucun ajustement pour ${c.prenom}`);
+}
+
+// ── MODAL PAY ─────────────────────────────────────────────────────────
+function openPay(id){
+  const c=clients.find(x=>x.id===id); if(!c)return;
+  pendingId=id;
+  const montantAffiche = c.montantAjuste != null ? c.montantAjuste : c.prix;
+  const ajuste = c.montantAjuste != null;
+  document.getElementById("mp-sub").innerHTML=`<strong>${esc(c.prenom)}</strong> — ${esc(c.formule)}`
+    +(ajuste?`<br><span style="color:var(--orange);font-size:12px">⚠️ Montant ajusté (normal : ${c.prix} €)</span>`:"");
+  document.getElementById("mp-amount").textContent=montantAffiche+" €";
+  document.getElementById("mp-note").value="";
+  document.getElementById("modal-pay").style.display="flex";
+}
+
+function confirmPay(){
+  const c=clients.find(x=>x.id===pendingId); if(!c)return;
+  const montantReel = c.montantAjuste != null ? c.montantAjuste : c.prix;
+  const nxt=nextOcc(c.jourPrel, toISO(new Date()));
+  const note=document.getElementById("mp-note").value.trim();
+  // Clear adjusted amount after encaissement, reset to normal
+  clients=clients.map(x=>x.id===pendingId?{...x,prochaineDate:nxt,montantAjuste:null,derniereMaj:toISO(new Date())}:x);
+  paies=[{id:Date.now(),date:toISO(new Date()),clientId:pendingId,prenom:c.prenom,montant:montantReel,formule:c.formule,note},...paies];
+  save("cp_clients",clients); save("cp_paies",paies);
+  closeModal("pay"); toast(`${montantReel} € encaissé pour ${c.prenom} ✓`);
+}
+
+// ── MODAL CLIENT ──────────────────────────────────────────────────────
+function openAddClient(){
+  pendingId=null;
+  document.getElementById("mc-title").textContent="➕ Nouveau client";
+  ["prenom","formule","prix","notes"].forEach(f=>document.getElementById("mc-"+f).value="");
+  document.getElementById("mc-debut").value=toISO(new Date());
+  document.getElementById("mc-jour").value="";
+  document.getElementById("mc-prochain").value="";
+  document.getElementById("mc-statut").value="Actif";
+  const btns=document.getElementById("mc-btns");
+  btns.innerHTML=`<button class="btn-sec" onclick="closeModal('client')">Annuler</button>
+    <button class="btn-primary" onclick="saveClient()">Enregistrer</button>`;
+  document.getElementById("modal-client").style.display="flex";
+}
+
+function openEditClient(id){
+  const c=clients.find(x=>x.id===id); if(!c)return;
+  pendingId=id;
+  document.getElementById("mc-title").textContent="✏️ Modifier le client";
+  document.getElementById("mc-prenom").value=c.prenom||"";
+  document.getElementById("mc-formule").value=c.formule||"";
+  document.getElementById("mc-prix").value=c.prix||"";
+  document.getElementById("mc-debut").value=c.debut||"";
+  document.getElementById("mc-jour").value=c.jourPrel||"";
+  document.getElementById("mc-prochain").value=c.prochaineDate||"";
+  document.getElementById("mc-statut").value=c.statut||"Actif";
+  document.getElementById("mc-notes").value=c.notes||"";
+  const btns=document.getElementById("mc-btns");
+  btns.innerHTML=`<button class="btn-danger" onclick="deleteClient(${id})">🗑 Supprimer</button>
+    <button class="btn-sec" onclick="closeModal('client')">Annuler</button>
+    <button class="btn-primary" onclick="saveClient()">Enregistrer</button>`;
+  document.getElementById("modal-client").style.display="flex";
+}
+
+function saveClient(){
+  const prenom=document.getElementById("mc-prenom").value.trim();
+  if(!prenom){alert("Prénom requis");return;}
+  const jour=parseInt(document.getElementById("mc-jour").value)||null;
+  const prochain=document.getElementById("mc-prochain").value||null;
+  const data={
+    prenom, formule:document.getElementById("mc-formule").value.trim(),
+    prix:parseFloat(document.getElementById("mc-prix").value)||0,
+    debut:document.getElementById("mc-debut").value,
+    jourPrel:jour, statut:document.getElementById("mc-statut").value,
+    notes:document.getElementById("mc-notes").value.trim(),
+    prochaineDate:prochain||(jour?nextOcc(jour,null):null),
+  };
+  if(pendingId){
+    clients=clients.map(c=>c.id===pendingId?{...c,...data}:c);
+    toast("Client mis à jour ✓");
+  } else {
+    const id=Math.max(0,...clients.map(c=>c.id))+1;
+    clients=[...clients,{id,...data}];
+    toast(`${prenom} ajouté(e) ✓`);
+  }
+  save("cp_clients",clients);
+  closeModal("client");
+}
+
+function deleteClient(id){
+  if(!confirm("Supprimer ce client définitivement ?"))return;
+  clients=clients.filter(c=>c.id!==id);
+  save("cp_clients",clients);
+  closeModal("client"); toast("Client supprimé","#ef4444");
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function closeModal(name){
+  document.getElementById("modal-"+name).style.display="none";
+  render();
+}
+
+let toastTimer=null;
+function toast(msg,color="#22d07a"){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.style.background=color; el.style.display="block"; el.style.opacity="1";
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.style.display="none",300);},3000);
+  render();
+}
+
+// ── ANNULATION < 24H ─────────────────────────────────────────────────
+function openAnnul(id){
+  const cl=clients.find(x=>x.id===id); if(!cl)return;
+  pendingId=id;
+  document.getElementById("ma-sub").innerHTML=`<strong>${esc(cl.prenom)}</strong> — ${esc(cl.formule)}`;
+  document.getElementById("ma-date").value=toISO(new Date());
+  document.getElementById("ma-raison").value="";
+  document.getElementById("modal-annul").style.display="flex";
+}
+
+function confirmAnnul(){
+  const cl=clients.find(x=>x.id===pendingId); if(!cl)return;
+  const date=document.getElementById("ma-date").value;
+  const raison=document.getElementById("ma-raison").value.trim();
+  if(!date){alert("Date requise");return;}
+  const entry={
+    id:Date.now(),
+    date:toISO(new Date()),
+    clientId:pendingId,
+    prenom:cl.prenom,
+    type:"annulation",
+    dateSeance:date,
+    commentaire:raison||"Annulation moins de 24h avant la séance",
+  };
+  histo=[entry,...histo];
+  // Mettre à jour la dernière MAJ du client
+  clients=clients.map(x=>x.id===pendingId?{...x,derniereMaj:toISO(new Date())}:x);
+  save("cp_histo",histo);
+  save("cp_clients",clients);
+  closeModal("annul");
+  toast(`Annulation enregistrée pour ${cl.prenom}`, "#ef4444");
+}
+
+// ── PAIEMENTS CRUD ───────────────────────────────────────────────────
+function populateClientSelect(selectedPrenom){
+  const sel=document.getElementById("mpaie-client");
+  sel.innerHTML='<option value="">-- Choisir --</option>';
+  clients.filter(c=>c.statut==="Actif").forEach(c=>{
+    const opt=document.createElement("option");
+    opt.value=c.prenom; opt.textContent=`${c.prenom} — ${c.formule} (${c.prix} €)`;
+    if(c.prenom===selectedPrenom)opt.selected=true;
+    sel.appendChild(opt);
+  });
+  sel.onchange=function(){
+    const found=clients.find(c=>c.prenom===this.value);
+    if(found)document.getElementById("mpaie-montant").value=found.montantAjuste!=null?found.montantAjuste:found.prix;
+  };
+}
+
+function openAddPaie(){
+  pendingId=null;
+  document.getElementById("mpaie-title").textContent="➕ Ajouter un paiement";
+  populateClientSelect("");
+  document.getElementById("mpaie-montant").value="";
+  document.getElementById("mpaie-date").value=toISO(new Date());
+  document.getElementById("mpaie-note").value="";
+  document.getElementById("mpaie-btns").innerHTML=`
+    <button class="btn-sec" onclick="closeModal('paie')">Annuler</button>
+    <button class="btn-primary" onclick="savePaie()">Enregistrer</button>`;
+  document.getElementById("modal-paie").style.display="flex";
+}
+
+function openEditPaie(id){
+  const p=paies.find(x=>x.id===id); if(!p)return;
+  pendingId=id;
+  document.getElementById("mpaie-title").textContent="✏️ Modifier le paiement";
+  populateClientSelect(p.prenom);
+  document.getElementById("mpaie-montant").value=p.montant;
+  document.getElementById("mpaie-date").value=p.date;
+  document.getElementById("mpaie-note").value=p.note||"";
+  document.getElementById("mpaie-btns").innerHTML=`
+    <button class="btn-danger" onclick="deletePaie(${id})">🗑 Supprimer</button>
+    <button class="btn-sec" onclick="closeModal('paie')">Annuler</button>
+    <button class="btn-primary" onclick="savePaie()">Enregistrer</button>`;
+  document.getElementById("modal-paie").style.display="flex";
+}
+
+function savePaie(){
+  const prenom=document.getElementById("mpaie-client").value;
+  const montant=parseFloat(document.getElementById("mpaie-montant").value);
+  const date=document.getElementById("mpaie-date").value;
+  if(!prenom){alert("Veuillez choisir un client");return;}
+  if(!montant||montant<=0){alert("Montant invalide");return;}
+  if(!date){alert("Date requise");return;}
+  const cl=clients.find(c=>c.prenom===prenom);
+  const note=document.getElementById("mpaie-note").value.trim();
+  if(pendingId){
+    paies=paies.map(p=>p.id===pendingId?{...p,prenom,montant,date,note,formule:cl?cl.formule:""}:p);
+    toast("Paiement modifié ✓");
+  } else {
+    paies=[{id:Date.now(),date,clientId:cl?cl.id:0,prenom,montant,formule:cl?cl.formule:"",note},...paies];
+    toast(`Paiement de ${montant} € ajouté pour ${prenom} ✓`);
+  }
+  save("cp_paies",paies);
+  closeModal("paie");
+}
+
+function deletePaie(id){
+  if(!confirm("Supprimer ce paiement ?"))return;
+  paies=paies.filter(p=>p.id!==id);
+  save("cp_paies",paies);
+  closeModal("paie");
+  toast("Paiement supprimé","#ef4444");
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+// Affichage immédiat avec données locales, puis sync Firebase
+fixStaleDates();
+render();
+initFirebase(); // async, met à jour l'UI quand prêt
+</script>
+</body>
+</html>
